@@ -668,6 +668,21 @@ def test_should_not_prefetch_existing_local_model(tmp_path):
     assert should_prefetch_model(config) is False
 
 
+@pytest.mark.parametrize(
+    "model",
+    ["s3://bucket/model", "gs://bucket/model", "az://account/container/model"],
+)
+@pytest.mark.parametrize("load_format", ["auto", "runai_streamer"])
+def test_should_not_prefetch_object_storage_model(model, load_format):
+    vllm_main = _load_vllm_main()
+    config = SimpleNamespace(
+        model=model,
+        engine_args=SimpleNamespace(load_format=load_format),
+    )
+
+    assert vllm_main.should_prefetch_model(config) is False
+
+
 def test_should_register_model_fetch_weights_for_default_load_format():
     from dynamo.vllm.main import should_register_model_ignore_weights
 
@@ -2646,37 +2661,3 @@ class TestIsObjectStoragePath:
     def test_returns_false_for_non_object_storage(self, path):
         vllm_main = _load_vllm_main()
         assert vllm_main.is_object_storage_path(path) is False
-
-
-# --- should_prefetch_model tests ---
-
-
-class TestShouldPrefetchModel:
-    def _make_config(self, model: str, load_format: str = "auto") -> SimpleNamespace:
-        engine_args = SimpleNamespace(load_format=load_format)
-        return SimpleNamespace(model=model, engine_args=engine_args)
-
-    def test_local_path_skips_prefetch(self, tmp_path):
-        vllm_main = _load_vllm_main()
-        config = self._make_config(str(tmp_path))
-        assert vllm_main.should_prefetch_model(config) is False
-
-    @pytest.mark.parametrize(
-        "uri",
-        ["s3://bucket/model", "gs://bucket/model", "az://account/container/model"],
-    )
-    def test_object_storage_uri_skips_prefetch(self, uri):
-        vllm_main = _load_vllm_main()
-        config = self._make_config(uri)
-        assert vllm_main.should_prefetch_model(config) is False
-
-    def test_hf_model_name_triggers_prefetch(self):
-        vllm_main = _load_vllm_main()
-        config = self._make_config("Qwen/Qwen3-0.6B")
-        assert vllm_main.should_prefetch_model(config) is True
-
-    @pytest.mark.parametrize("load_format", sorted(MX_LOAD_FORMATS))
-    def test_modelexpress_load_format_skips_prefetch(self, load_format):
-        vllm_main = _load_vllm_main()
-        config = self._make_config("Qwen/Qwen3-0.6B", load_format=load_format)
-        assert vllm_main.should_prefetch_model(config) is False

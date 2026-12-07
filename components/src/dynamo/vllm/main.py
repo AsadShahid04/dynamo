@@ -137,7 +137,7 @@ async def _close_worker_resources(
     await state_agent_lifecycle.close()
 
 
-def uses_modelexpress_load_format(config: Config) -> bool:
+def uses_modelexpress_load_format(config: "Config | OmniConfig") -> bool:
     return getattr(config.engine_args, "load_format", None) in MX_LOAD_FORMATS
 
 
@@ -145,7 +145,7 @@ def is_object_storage_path(model: str) -> bool:
     return model.startswith(_OBJECT_STORAGE_SCHEMES)
 
 
-def should_prefetch_model(config: Config) -> bool:
+def should_prefetch_model(config: "Config | OmniConfig") -> bool:
     if os.path.exists(config.model):
         return False
     if is_object_storage_path(config.model):
